@@ -48,8 +48,12 @@ function render() {
   document.querySelector('#stock')!.textContent = snapshot ? String(snapshot.stock) : '—'
   renderLedger(ledger, snapshot?.loans ?? [], busy, id => { if (!busy) void submitReturn(id) })
   // А3: два показателя ещё не связаны с журналом. Правило расчёта — в условии.
-  document.querySelector('#issued')!.textContent = '—'
-  document.querySelector('#available')!.textContent = '—'
+  const issued = snapshot?.loans
+    .filter(loan => loan.status === 'active')
+    .reduce((sum, loan) => sum + loan.quantity, 0) ?? 0
+
+  document.querySelector('#issued')!.textContent = snapshot ? String(issued) : '—'
+  document.querySelector('#available')!.textContent = snapshot ? String(snapshot.stock - issued) : '—'
 }
 function setBusy(value: boolean) { busy = value; render() }
 
