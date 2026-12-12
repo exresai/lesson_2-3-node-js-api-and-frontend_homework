@@ -1,6 +1,6 @@
 import './style.css'
 import type { Snapshot } from '../shared/loan.ts'
-import { getSnapshot } from './api.ts'
+import { getSnapshot, issue } from './api.ts'
 import { renderLedger } from './ledger.ts'
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -80,7 +80,34 @@ reload.addEventListener('click', () => { void load() })
 
 // А3–А4: обработчики выдачи и возврата пока не подключены к API.
 async function submitIssue() {
-  show('Выдача ещё не подключена. Условия работы описаны в задании.', true)
+  if (busy || snapshot === null) return
+
+  const data = new FormData(form)
+  const borrower = String(data.get('borrower') ?? '').trim()
+  const quantity = Number(data.get('quantity'))
+
+  setBusy(true)
+  show('Выдача оборудования…')
+
+  try {
+    const loan = await issue({ borrower, quantity })
+
+    snapshot = {
+      ...snapshot,
+      loans: [...snapshot.loans, loan],
+    }
+
+    note.textContent = ''
+    form.reset()
+    show('Оборудование выдано.')
+  } catch (error) {
+    show(
+      error instanceof Error ? error.message : 'Не удалось выдать оборудование.',
+      true,
+    )
+  } finally {
+    setBusy(false)
+  }
 }
 async function submitReturn(_id: string) {
   show('Возврат ещё не подключён. Условия работы описаны в задании.', true)
