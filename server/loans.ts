@@ -9,8 +9,42 @@ export async function listLoans(_url: URL): Promise<Snapshot> {
 }
 
 // А1: проверка выдачи и доступного остатка.
-// Сетевой ввод недоверенный; за изменение файла отвечает готовый store.edit.
-export async function createLoan(_body: unknown): Promise<Loan> {
+export async function createLoan(body: unknown): Promise<Loan> {
+  if (
+    typeof body !== 'object' ||
+    body === null ||
+    Array.isArray(body)
+  ) {
+    throw new HttpError(
+      400,
+      'INVALID_INPUT',
+      'Ожидается объект с данными выдачи.'
+    )
+  }
+
+  const { borrower, quantity } = body as Record<string, unknown>
+
+  if (typeof borrower !== 'string' || borrower.trim() === '') {
+    throw new HttpError(
+      400,
+      'INVALID_INPUT',
+      'Укажите имя получателя.'
+    )
+  }
+
+  if (
+    typeof quantity !== 'number' ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > 3
+  ) {
+    throw new HttpError(
+      400,
+      'INVALID_INPUT',
+      'Количество микрофонов должно быть целым числом от 1 до 3.'
+    )
+  }
+
   throw new HttpError(501, 'NOT_IMPLEMENTED', 'Выдача пока не реализована.')
 }
 
