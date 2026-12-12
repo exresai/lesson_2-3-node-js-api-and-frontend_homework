@@ -1,6 +1,6 @@
 import './style.css'
 import type { Snapshot } from '../shared/loan.ts'
-import { getSnapshot, issue } from './api.ts'
+import { getSnapshot, issue, takeBack } from './api.ts'
 import { renderLedger } from './ledger.ts'
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -109,8 +109,31 @@ async function submitIssue() {
     setBusy(false)
   }
 }
-async function submitReturn(_id: string) {
-  show('Возврат ещё не подключён. Условия работы описаны в задании.', true)
+async function submitReturn(id: string) {
+  if (busy || snapshot === null) return
+
+  setBusy(true)
+  show('Возврат оборудования…')
+
+  try {
+    const loan = await takeBack(id)
+
+    snapshot = {
+      ...snapshot,
+      loans: snapshot.loans.map(item =>
+        item.id === loan.id ? loan : item
+      ),
+    }
+
+    show('Оборудование возвращено.')
+  } catch (error) {
+    show(
+      error instanceof Error ? error.message : 'Не удалось вернуть оборудование.',
+      true,
+    )
+  } finally {
+    setBusy(false)
+  }
 }
 void load()
 
