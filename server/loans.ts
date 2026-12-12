@@ -50,7 +50,7 @@ export async function createLoan(body: unknown): Promise<Loan> {
 }
 
 // А2: возврат оборудования и повторный запрос.
-export async function returnLoan(_id: string, body: unknown): Promise<Loan> {
+export async function returnLoan(id: string, body: unknown): Promise<Loan> {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     throw new HttpError(400, 'INVALID_RETURN', 'Некорректные данные возврата.')
   }
@@ -61,6 +61,20 @@ export async function returnLoan(_id: string, body: unknown): Promise<Loan> {
     throw new HttpError(400, 'INVALID_RETURN', 'Допустимый статус возврата — returned.')
   }
 
-  throw new HttpError(501, 'NOT_IMPLEMENTED', 'Возврат пока не реализован.')
+  return store.edit((draft) => {
+    const loan = draft.find(item => item.id === id)
+
+    if (!loan) {
+      throw new HttpError(404, 'NOT_FOUND', 'Выдача не найдена.')
+    }
+
+    if (loan.status === 'returned') {
+      return loan
+    }
+
+    loan.status = 'returned'
+
+    return loan
+  })
 }
 
