@@ -3,9 +3,13 @@ import type { Loan, LoanInput, Snapshot } from '../shared/loan.ts'
 // Готовый транспорт: различает сетевой отказ, HTTP-ошибку и неверный ответ.
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response
-  try { response = await fetch(path, options) }
-  catch { throw new Error('Нет связи с сервером. Проверьте API и повторите действие вручную.') }
-  const text = await response.text()
+  let text: string
+  try {
+    response = await fetch(path, options)
+    text = await response.text()
+  } catch {
+    throw new Error('Нет связи с сервером. Восстановите связь и обновите журнал перед повтором действия.')
+  }
   let body: { data?: T; error?: { message?: string } } | null = null
   try { body = JSON.parse(text) } catch { /* Прокси-сервер может вернуть ответ не в формате JSON. */ }
   if (!response.ok) throw new Error(body?.error?.message ?? 'HTTP ' + response.status + '. Проверьте терминал API.')
